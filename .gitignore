@@ -1,0 +1,14 @@
+**/build/
+**/managed_components/
+**/secrets.h
+**/sdkconfig.old
+**/Debug/
+**/Release/
+**/.cache/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.obj
+*.log
