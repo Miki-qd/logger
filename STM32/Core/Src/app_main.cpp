@@ -4,6 +4,10 @@
 #include <cstring>
 
 extern UART_HandleTypeDef huart1;
+extern ADC_HandleTypeDef hadc1;
+
+static uint32_t lastMeasurement = 0;
+static bool adcReady = false;
 
 class LedBlinker {
 private:
@@ -22,7 +26,9 @@ public:
         char msg[64];
         int len = std::snprintf(msg, sizeof(msg), "[ERROR #%lu] Sygnal z STM32\r\n", static_cast<unsigned long>(counter_));
         if (len > 0 && uart_ != nullptr) {
-            HAL_UART_Transmit(uart_, reinterpret_cast<uint8_t*>(msg), static_cast<uint16_t>(len), 100);
+          HAL_UART_Transmit(uart_, reinterpret_cast<uint8_t *>(msg),
+                            static_cast<uint16_t>(len), 100);
+          
         }
 
         HAL_GPIO_WritePin(port_, pin_, GPIO_PIN_SET);
@@ -32,6 +38,7 @@ public:
     }
 
     void update(uint32_t on_ms, uint32_t off_ms) {
+      
         static uint32_t stateStart = 0;
         static bool ledOn = false;
         uint32_t now = HAL_GetTick();
@@ -47,7 +54,8 @@ public:
             int len = std::snprintf(msg, sizeof(msg), "[ERROR #%lu] Sygnal z STM32\r\n", static_cast<unsigned long>(counter_));
             if (len > 0 && uart_ != nullptr) {
                 HAL_UART_Transmit(uart_, reinterpret_cast<uint8_t*>(msg), static_cast<uint16_t>(len), 100);
-            }
+                printf("%s", msg);
+                }
 
             HAL_GPIO_WritePin(port_, pin_, GPIO_PIN_SET);
             ledOn = true;
@@ -92,7 +100,50 @@ static void uart_process_char(char c) {
     }
 }
 
+static void updateADC() {
+    uint32_t now = HAL_GetTick();
+
+    if (!adcReady || now - lastMeasurement < 1000)
+        return;
+
+    lastMeasurement = now;
+
+    if (HAL_ADC_Start(&hadc1) != HAL_OK)
+        return;
+
+    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) {
+        uint32_t raw = HAL_ADC_GetValue(&hadc1);
+        uint32_t voltage = raw * 3300U / 4095U;
+
+        char msg[64];
+
+        int len = snprintf(msg, sizeof(msg),
+            "ADC:CH4:%lu:%lu\r\n",
+            (unsigned long)raw,
+            (unsigned long)voltage);
+
+        if (len > 0 && len < sizeof(msg)) {
+            printf("%s", msg);
+
+            HAL_UART_Transmit(&huart1,
+                reinterpret_cast<uint8_t*>(msg),
+                static_cast<uint16_t>(len), 100);
+        }
+    }
+
+    HAL_ADC_Stop(&hadc1);
+}
+
 void app_main_setup(void) {
+  printf("STM32 STARTED\r\n");
+    printf("UART READY\r\n");
+    printf("APP RUNNING\r\n");
+    adcReady = HAL_ADCEx_Calibration_Start(&hadc1) == HAL_OK;
+
+    if (adcReady)
+        printf("ADC READY\r\n");
+    else
+        printf("ADC CALIBRATION FAILED\r\n");
 }
 
 void app_main_loop(void) {
@@ -101,5 +152,6 @@ void app_main_loop(void) {
         uart_process_char(static_cast<char>(c));
     }
 
-    userLed.update(100, 3000);
+    userLed.update(100, 4000);
+    updateADC();
 }
