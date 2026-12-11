@@ -1,10 +1,38 @@
+# LTspice
+/documentation/*.log
+/documentation/*.raw
+
+# STM32CubeIDE
+/firmware/.metadata/
+/firmware/.settings/
+/firmware/[Rr]elease/
+/firmware/[Dd]ebug/
+/firmware/*.launch
+
+# KiCad
+/hardware/*-backups/
+/hardware/*.kicad_prl
+/hardware/fp-info-cache
+/hardware/\#auto_saved_files\#
+
+# Interactive HTML BOM
+/hardware/bom/
+
+# Fabrication Toolkit
+/hardware/production/
+
+# STM32 / ESP32 build files
 **/build/
 **/managed_components/
-**/secrets.h
-**/sdkconfig.old
 **/Debug/
 **/Release/
 **/.cache/
+**/sdkconfig.old
+
+# Private credentials
+**/secrets.h
+
+# Compilation artifacts
 *.elf
 *.bin
 *.hex
@@ -12,3 +40,7 @@
 *.o
 *.obj
 *.log
+
+# Archives
+*.rar
+*.zip
